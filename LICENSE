@@ -1,6 +1,11 @@
 MIT License
 
+<<<<<<< HEAD
 Copyright (c) 2026 Klyuchnikova Ulyana
+=======
+Copyright (c) 2025 Xiachong Feng, Liang Zhao, Weihong Zhong, Yichong Huang,
+Yuxuan Gu, Lingpeng Kong, Xiaocheng Feng, Bing Qin
+>>>>>>> 0198baa (Initial commit: PERSONA framework for inference-time personality control)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
