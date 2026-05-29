@@ -47,11 +47,14 @@ def split_questions(questions: List[str], split_ratio: float = 0.5) -> Tuple[Lis
 
 
 def create_split_data(original: Dict[str, Any], questions_subset: List[str]) -> Dict[str, Any]:
-    return {
+    out: Dict[str, Any] = {
         "instruction": list(original["instruction"]),
         "questions": list(questions_subset),
         "eval_prompt": original["eval_prompt"],
     }
+    if "eval_prompt_paired" in original:
+        out["eval_prompt_paired"] = original["eval_prompt_paired"]
+    return out
 
 
 def validate_pack(data: Dict[str, Any], label: str, require_five_instructions: bool = True) -> None:

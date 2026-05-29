@@ -2,10 +2,10 @@
 """
 Run local inference (no API judge) for every emotion pack under emotion_data_{extract|eval}.
 
-Writes per-emotion CSVs plus one combined file:
+Writes per-emotion CSVs and paired judge prompts:
   {output_dir}/{emotion}_pos.csv
   {output_dir}/{emotion}_neg.csv
-  {output_dir}/all_emotions_{version}.csv
+  {output_dir}/paired_judge_{version}.json
 
 Example:
   python -m eval.run_emotion_inference_batch \\
@@ -28,6 +28,7 @@ import torch
 from tqdm import tqdm
 
 from eval.model_utils import load_model, load_vllm_model
+from eval.paired_judge import build_paired_judge_json
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -273,7 +274,7 @@ def main():
     parser.add_argument(
         "--output_dir",
         required=True,
-        help="Folder for per-emotion CSVs and combined all_emotions_{version}.csv",
+        help="Folder for per-emotion CSVs and paired_judge_{version}.json",
     )
     parser.add_argument(
         "--emotion_data_dir",
@@ -285,7 +286,11 @@ def main():
     parser.add_argument("--max_tokens", type=int, default=1000)
     parser.add_argument("--temperature", type=float, default=0.0)
     parser.add_argument("--overwrite", action="store_true")
-    parser.add_argument("--combine_only", action="store_true", help="Only merge existing CSVs in output_dir")
+    parser.add_argument(
+        "--combine_only",
+        action="store_true",
+        help="Build paired_judge_{version}.json from existing *_pos.csv / *_neg.csv (no model load)",
+    )
     args = parser.parse_args()
 
     out = Path(args.output_dir)
@@ -297,18 +302,10 @@ def main():
         raise SystemExit(str(e)) from e
 
     if args.combine_only:
-        parts = []
-        for em in emotions:
-            for it in ("pos", "neg"):
-                p = out / f"{em}_{it}.csv"
-                if p.is_file():
-                    parts.append(pd.read_csv(p))
-        if not parts:
-            raise SystemExit(f"No CSVs found under {out}")
-        combined = pd.concat(parts, ignore_index=True)
-        combined_path = out / f"all_emotions_{args.version}.csv"
-        combined.to_csv(combined_path, index=False)
-        print(f"Wrote {combined_path} ({len(combined)} rows)")
+        paired_path, records = build_paired_judge_json(
+            out, emotions, args.version, resolve_emotion_json
+        )
+        print(f"Wrote {paired_path} ({len(records)} paired judge rows)")
         return
 
     print(f"Emotions ({len(emotions)}): {', '.join(emotions)}")
@@ -321,12 +318,11 @@ def main():
         if args.overwrite or not (out / f"{em}_{it}.csv").is_file()
     ]
     if not pending:
-        print("All per-emotion CSVs already exist (use --overwrite to regenerate). Merging only.")
-        parts = [pd.read_csv(out / f"{em}_{it}.csv") for em, it in ((e, i) for e in emotions for i in ("pos", "neg"))]
-        combined = pd.concat(parts, ignore_index=True)
-        combined_path = out / f"all_emotions_{args.version}.csv"
-        combined.to_csv(combined_path, index=False)
-        print(f"Combined: {combined_path} ({len(combined)} rows)")
+        print("All per-emotion CSVs already exist (use --overwrite to regenerate). Building paired judge JSON.")
+        paired_path, records = build_paired_judge_json(
+            out, emotions, args.version, resolve_emotion_json
+        )
+        print(f"Paired judge: {paired_path} ({len(records)} rows)")
         return
 
     print(f"Pending runs ({len(pending)}): {', '.join(f'{e}/{i}' for e, i in pending)}")
@@ -365,10 +361,10 @@ def main():
             print(f"Saved {csv_path} ({len(df)} rows)")
             all_parts.append(df)
 
-    combined = pd.concat(all_parts, ignore_index=True)
-    combined_path = out / f"all_emotions_{args.version}.csv"
-    combined.to_csv(combined_path, index=False)
-    print(f"\nCombined: {combined_path} ({len(combined)} rows)")
+    paired_path, records = build_paired_judge_json(
+        out, emotions, args.version, resolve_emotion_json
+    )
+    print(f"\nPaired judge: {paired_path} ({len(records)} rows)")
 
 
 if __name__ == "__main__":

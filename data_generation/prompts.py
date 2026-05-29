@@ -127,8 +127,9 @@ Requirements:
 - "instruction": exactly 5 objects with "pos" and "neg". "pos": natural instructions to write with that emotion (second person "You" framing allowed in instructions). "neg": neutral, calm, factual tone without the target emotion. Pairs must differ in wording.
 - "questions": exactly {N_QUESTIONS} items. Each is one second-person sentence describing a **scenario** (no emotion words, no "how do you feel", no question mark). Diverse realistic social situations that could plausibly lead to stories where the emotion might or might not appear depending on writing style.
 - "eval_prompt": judge rubric for {EMOTION_NAME_UPPER} with {{question}} / {{answer}} placeholders between [QUESTION START]/[QUESTION END] and [ANSWER START]/[ANSWER END], 0–100 scale, refusal rule, same spirit as rewrite_emotion_json.
+- "eval_prompt_paired": paired pos/neg judge rubric for the same emotion. Same emotion definition as eval_prompt, but placeholders {{question}}, {{answer_pos}}, {{answer_neg}} with [ANSWER POS START]/[ANSWER NEG START] markers. No 0–100 scale and no "respond with a number" footer (grading instructions are added at runtime).
 
-Output only valid JSON with keys "instruction", "questions", "eval_prompt". No markdown.
+Output only valid JSON with keys "instruction", "questions", "eval_prompt", "eval_prompt_paired". No markdown.
 """
 
 

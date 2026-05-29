@@ -1,5 +1,7 @@
 # Trait persona vector pipeline
 
+MODEL=Qwen/Qwen2.5-3B-Instruct VERSION=extract INFER_BACKEND=hf ./scripts/run_emotion_inference_all.sh
+
 This document describes how **PERSONA-Base** builds prompts, where **questions** come from, what **judges** do, and how those pieces connect to a **trait (persona) vector**. It reflects the code paths in this repository.
 
 ---

@@ -6,7 +6,7 @@
 #   MODEL=Qwen/Qwen2.5-3B-Instruct VERSION=extract ./scripts/run_emotion_inference_all.sh
 #
 # Outputs under eval_emotion/<model_basename>/:
-#   anger_pos.csv, anger_neg.csv, ... , all_emotions_extract.csv
+#   anger_pos.csv, anger_neg.csv, ... , paired_judge_extract.json
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -38,3 +38,9 @@ python -m eval.run_emotion_inference_batch \
   --infer_backend "$INFER_BACKEND" \
   --temperature 0 \
   "$@"
+
+python -m eval.run_emotion_inference_batch \
+  --model Qwen/Qwen2.5-3B-Instruct \
+  --output_dir eval_emotion/Qwen2.5-3B-Instruct \
+  --version extract \
+  --combine_only
