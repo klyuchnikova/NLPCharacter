@@ -1,0 +1,8 @@
+{
+  "latex_dir": "results/qwen-3b-instruct/emotion_steering_classifier/latex",
+  "files": {
+    "best_layers": "results/qwen-3b-instruct/emotion_steering_classifier/latex/best_layers.tex",
+    "peak_gain": "results/qwen-3b-instruct/emotion_steering_classifier/latex/peak_gain.tex",
+    "output_samples": "results/qwen-3b-instruct/emotion_steering_classifier/latex/output_samples.tex"
+  }
+}
