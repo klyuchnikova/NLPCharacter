@@ -60,12 +60,14 @@ class ClassifierBasedEncoder(EmotionEncoder):
         label_map: dict[str, list[str]] | None = None,
         device: int | str | None = None,
         normalize: bool = False,
+        multilabel: bool = True,
     ) -> None:
         super().__init__(space or DiscreteEmotionSpace(list(ISEAR_EMOTIONS)))
         self.model_name = model_name
         self.label_map = label_map or GO_EMOTIONS_TO_ISEAR
         self.device = device
         self.normalize = normalize
+        self.multilabel = multilabel
         self._pipeline = None
 
     def _load(self):

@@ -1,0 +1,24 @@
+{
+  "profiles": {
+    "goemotions_isear7": {
+      "description": "SamLowe GoEmotions \u2192 7 ISEAR (renormalized); current default",
+      "model": "SamLowe/roberta-base-go_emotions",
+      "summary_rows": 336
+    },
+    "goemotions_native": {
+      "description": "SamLowe GoEmotions; p(target)=sum mapped raw scores (no 7-way renorm)",
+      "model": "SamLowe/roberta-base-go_emotions",
+      "summary_rows": 336
+    },
+    "isear7_ft": {
+      "description": "RoBERTa-large fine-tuned on ISEAR (28-label head, ISEAR mapping)",
+      "model": "alex-shvets/roberta-large-emopillars-contextless-isear",
+      "summary_rows": 336
+    }
+  },
+  "peaks": {
+    "goemotions_isear7": "   emotion  layer  coefficient  gain_vs_unsteered  mean_p_target\n0    anger     20          4.0           0.187448       0.438536\n1  disgust     20          4.0           0.159402       0.174836\n2     fear     20          4.0           0.303824       0.740991\n3    guilt      8         -2.0           0.136330       0.274284\n4      joy     12          1.0           0.107303       0.930088\n5  sadness     16          4.0           0.179768       0.730698\n6    shame     12         -2.0           0.179732       0.313983",
+    "goemotions_native": "   emotion  layer  coefficient  gain_vs_unsteered  mean_p_target\n0    anger     20          4.0           0.214012       0.371391\n1  disgust     20          4.0           0.177810       0.184493\n2     fear     20          4.0           0.505386       0.837275\n3    guilt      8         -2.0           0.063718       0.200395\n4      joy     12          4.0           0.194532       0.856255\n5  sadness     20          4.0           0.304731       0.764028\n6    shame      8          2.0           0.157632       0.273820",
+    "isear7_ft": "   emotion  layer  coefficient  gain_vs_unsteered  mean_p_target\n0    anger     20          2.0           0.451107       0.696009\n1  disgust     12          2.0           0.474633       0.775632\n2     fear     16          4.0           0.279690       0.899546\n3    guilt      8          4.0           0.292995       0.736298\n4      joy     12          1.0           0.199394       0.999776\n5  sadness     20          4.0           0.383056       0.784675\n6    shame      8          1.0           0.398616       0.898078"
+  }
+}

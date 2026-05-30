@@ -22,8 +22,9 @@
     2.0,
     4.0
   ],
-  "max_prompts_per_emotion": 10,
+  "max_prompts_per_emotion": null,
   "max_neutral_prompts": null,
   "seed": 42,
-  "classifier_labels": "both"
+  "classifier_labels": "isear7",
+  "classifier_profile": "isear7_ft"
 }

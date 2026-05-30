@@ -32,16 +32,27 @@ COEFFS="${COEFFS:--2 -1 0 1 2 4}"
 EMOTIONS="${EMOTIONS:-anger disgust fear guilt joy sadness shame}"
 MAX_PROMPTS="${MAX_PROMPTS:-10}"
 CLASSIFIER_LABELS="${CLASSIFIER_LABELS:-both}"
+CLASSIFIER_PROFILE="${CLASSIFIER_PROFILE:-isear7_ft}"
 
 EXTRA=()
 if [[ -n "${MAX_PROMPTS:-}" ]]; then
   EXTRA+=(--max_prompts_per_emotion "$MAX_PROMPTS")
 fi
 
+SCORE_ONLY=0
+for arg in "$@"; do
+  if [[ "$arg" == "--score_only" ]]; then SCORE_ONLY=1; fi
+done
+
+VEC_ARGS=()
+if [[ "$SCORE_ONLY" -eq 0 ]]; then
+  VEC_ARGS=(--vector_dir "$VEC")
+fi
+
 python eval_emotion_steering.py \
   --model_name_or_path "$MODEL" \
   --emotion_data_dir data_generation/emotion_data_eval \
-  --vector_dir "$VEC" \
+  "${VEC_ARGS[@]}" \
   --output_dir "$OUT" \
   --layers $LAYERS \
   --coefficients $COEFFS \
@@ -51,6 +62,7 @@ python eval_emotion_steering.py \
   --top_p "${TOP_P:-0.95}" \
   --batch_size "${BATCH_SIZE:-16}" \
   --classifier_labels "$CLASSIFIER_LABELS" \
+  --classifier_profile "$CLASSIFIER_PROFILE" \
   --seed "${SEED:-42}" \
   --export_latex \
   --neutral_eval \

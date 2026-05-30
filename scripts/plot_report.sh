@@ -40,6 +40,12 @@ fi
 
 python -m analysis.plot_report "${ARGS[@]}" "$@"
 
+STEERING_SUMMARY="${STEERING_SUMMARY:-results/qwen-3b-instruct/emotion_steering_classifier/summary.csv}"
+if [[ -f "$STEERING_SUMMARY" ]]; then
+  python -m analysis.plot_steering_scores --summary "$STEERING_SUMMARY" --figures-dir figures
+fi
+
 echo ""
 echo "Figures: figures/"
+echo "Steering: figures/steering_score_vs_layer.png, figures/steering/by_emotion/"
 echo "LaTeX:   docs/latex/"

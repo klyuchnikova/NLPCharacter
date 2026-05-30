@@ -1,53 +1,23 @@
-"""Batch emotion classifier scoring for steering evaluation.
+"""Batch emotion classifier scoring for steering evaluation."""
 
-Modes (``label_mode``):
-- ``isear7`` — aggregate GoEmotions 28 → 7 ISEAR columns ``p_anger``, …
-- ``goemotions28`` — raw 28 label probabilities ``p_go_{label}``
-- ``both`` — all columns (28 + 7 mapped)
-"""
 from __future__ import annotations
 
 from typing import Literal
 
+import numpy as np
 import pandas as pd
 
-from emotion.classifier_encoder import DEFAULT_MODEL, GO_EMOTIONS_TO_ISEAR, aggregate_scores
-from emotion.classifier_encoder import ClassifierBasedEncoder
+from emotion.classifier_encoder import ClassifierBasedEncoder, aggregate_scores
+from emotion.classifier_profiles import (
+    GOEMOTIONS_28,
+    PROFILES,
+    ClassifierProfile,
+    canonicalize_label,
+    resolve_profile,
+)
 from emotion.space import ISEAR_EMOTIONS
 
 LabelMode = Literal["isear7", "goemotions28", "both"]
-
-# Canonical GoEmotions 28 (SamLowe/roberta-base-go_emotions label order).
-GOEMOTIONS_28: tuple[str, ...] = (
-    "admiration",
-    "amusement",
-    "anger",
-    "annoyance",
-    "approval",
-    "caring",
-    "confusion",
-    "curiosity",
-    "desire",
-    "disappointment",
-    "disapproval",
-    "disgust",
-    "embarrassment",
-    "excitement",
-    "fear",
-    "gratitude",
-    "grief",
-    "joy",
-    "love",
-    "nervousness",
-    "optimism",
-    "pride",
-    "realization",
-    "relief",
-    "remorse",
-    "sadness",
-    "surprise",
-    "neutral",
-)
 
 
 class EmotionScorer:
@@ -58,13 +28,31 @@ class EmotionScorer:
 
     def __init__(
         self,
-        model_name: str = DEFAULT_MODEL,
+        model_name: str | None = None,
         device: int | str | None = None,
         label_mode: LabelMode = "isear7",
+        profile: str | ClassifierProfile | None = None,
     ):
-        self.model_name = model_name
+        if profile is not None:
+            self.profile = profile if isinstance(profile, ClassifierProfile) else resolve_profile(profile)
+        else:
+            self.profile = PROFILES["goemotions_isear7"]
+            if model_name and model_name != self.profile.model_name:
+                # Ad-hoc model override keeps default mapping.
+                self.profile = ClassifierProfile(
+                    name="custom",
+                    model_name=model_name,
+                    label_map=PROFILES["goemotions_isear7"].label_map,
+                )
+        self.model_name = self.profile.model_name
         self.label_mode = label_mode
-        self._encoder = ClassifierBasedEncoder(model_name=model_name, device=device, normalize=False)
+        self._encoder = ClassifierBasedEncoder(
+            model_name=self.model_name,
+            label_map=self.profile.label_map,
+            device=device,
+            normalize=False,
+            multilabel=self.profile.multilabel,
+        )
 
     @property
     def output_columns(self) -> list[str]:
@@ -94,8 +82,25 @@ class EmotionScorer:
         for preds in preds_list:
             if preds and isinstance(preds[0], list):
                 preds = preds[0]
-            out.append({p["label"]: float(p["score"]) for p in preds})
+            canon: dict[str, float] = {}
+            for p in preds:
+                name = canonicalize_label(p["label"])
+                canon[name] = canon.get(name, 0.0) + float(p["score"])
+            out.append(canon)
         return out
+
+    def _mapped_vector(self, label_scores: dict[str, float]) -> np.ndarray:
+        if self.profile.native_target:
+            vec = np.zeros(len(ISEAR_EMOTIONS), dtype=np.float32)
+            for i, target in enumerate(ISEAR_EMOTIONS):
+                vec[i] = sum(label_scores.get(src, 0.0) for src in self.profile.label_map.get(target, []))
+            return vec
+        return aggregate_scores(
+            label_scores,
+            self.profile.label_map,
+            self._encoder.space,
+            normalize=self.profile.normalize_mapped,
+        )
 
     def _scores_to_row(self, label_scores: dict[str, float]) -> dict[str, float]:
         row: dict[str, float] = {}
@@ -103,12 +108,7 @@ class EmotionScorer:
             for lab in GOEMOTIONS_28:
                 row[f"p_go_{lab}"] = label_scores.get(lab, 0.0)
         if self.label_mode in ("isear7", "both"):
-            vec = aggregate_scores(
-                label_scores,
-                GO_EMOTIONS_TO_ISEAR,
-                self._encoder.space,
-                normalize=True,
-            )
+            vec = self._mapped_vector(label_scores)
             for j, lab in enumerate(ISEAR_EMOTIONS):
                 row[f"p_{lab}"] = float(vec[j])
         return row
@@ -120,7 +120,6 @@ class EmotionScorer:
 
     @staticmethod
     def target_probability(row: pd.Series, target_emotion: str) -> float:
-        """P(target) from ISEAR-mapped columns (always available if mode includes isear7)."""
         col = f"p_{target_emotion}"
         if col in row.index:
             return float(row[col])

@@ -541,6 +541,14 @@ def parse_int_list(values: list[str]) -> list[int]:
     return [int(v) for v in values]
 
 
+def parse_device(device: str | None) -> int | str | None:
+    if device is None:
+        return None
+    if str(device).isdigit():
+        return int(device)
+    return device
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(
         description="Classifier-based emotion activation steering evaluation (Qwen2.5-3B)."
@@ -556,8 +564,8 @@ def main() -> None:
         "--vector_path",
         dest="vector_dir",
         type=Path,
-        required=True,
-        help="Directory with {emotion}_response_avg_diff.pt files",
+        default=None,
+        help="Directory with {emotion}_response_avg_diff.pt files (required for generation)",
     )
     ap.add_argument("--output_dir", type=Path, required=True)
     ap.add_argument("--layers", nargs="+", default=["8", "12", "16", "20"])
@@ -568,7 +576,12 @@ def main() -> None:
     ap.add_argument("--top_p", type=float, default=0.95)
     ap.add_argument("--batch_size", type=int, default=32)
     ap.add_argument("--classifier_batch_size", type=int, default=32)
-    ap.add_argument("--classifier_model", default=None, help="HF model id (default: GoEmotions)")
+    ap.add_argument("--classifier_model", default=None, help="HF model id (overrides profile default)")
+    ap.add_argument(
+        "--classifier_profile",
+        default="goemotions_isear7",
+        help=f"Preset mapping/model: {', '.join(__import__('emotion.classifier_profiles', fromlist=['PROFILES']).PROFILES)}",
+    )
     ap.add_argument("--classifier_device", default=None, help="cuda:0 or 0")
     ap.add_argument("--positions", default="all", choices=("all", "prompt", "response"))
     ap.add_argument("--dtype", default="float16")
@@ -616,7 +629,11 @@ def main() -> None:
     checkpoint_dir = args.output_dir / "checkpoints"
     config_path = args.output_dir / "run_config.json"
 
-    validate_vectors(args.vector_dir, emotions, layers)
+    needs_generation = not (args.reuse_generations or args.score_only)
+    if needs_generation:
+        if args.vector_dir is None:
+            raise SystemExit("--vector_dir is required unless --score_only or --reuse_generations")
+        validate_vectors(args.vector_dir, emotions, layers)
 
     run_cfg = {
         "emotions": emotions,
@@ -626,6 +643,7 @@ def main() -> None:
         "max_neutral_prompts": args.max_neutral_prompts,
         "seed": args.seed,
         "classifier_labels": args.classifier_labels,
+        "classifier_profile": args.classifier_profile,
     }
     config_path.write_text(json.dumps(run_cfg, indent=2), encoding="utf-8")
 
@@ -674,17 +692,27 @@ def main() -> None:
         del model
         torch.cuda.empty_cache()
 
-    clf_model = args.classifier_model or DEFAULT_MODEL
+    from emotion.classifier_profiles import resolve_profile
+
     # Steering metrics need ISEAR-7 mapped columns; ``both`` also saves raw GoEmotions-28.
     score_label_mode = args.classifier_labels
     if score_label_mode == "goemotions28":
         score_label_mode = "both"
 
-    scorer = EmotionScorer(
-        model_name=clf_model,
-        device=args.classifier_device,
-        label_mode=score_label_mode,
-    )
+    clf_device = parse_device(args.classifier_device)
+
+    if args.classifier_model:
+        scorer = EmotionScorer(
+            model_name=args.classifier_model,
+            device=clf_device,
+            label_mode=score_label_mode,
+        )
+    else:
+        scorer = EmotionScorer(
+            profile=resolve_profile(args.classifier_profile),
+            device=clf_device,
+            label_mode=score_label_mode,
+        )
     scores_df = score_generations(gen_df, scorer, args.classifier_batch_size)
     scores_df.to_csv(scores_path, index=False)
     print(f"Wrote {scores_path} ({len(scores_df)} rows)")
