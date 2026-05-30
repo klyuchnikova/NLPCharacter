@@ -39,9 +39,9 @@ def load_rows(path: Path, limit: int | None = None) -> list[dict]:
 def make_client():
     from openai import AsyncOpenAI
 
-    api_key = os.environ.get("OPENAI_API_KEY")
+    api_key = os.environ.get("OPENAI_API_KEY") or os.environ.get("OPENROUTER_API_KEY")
     if not api_key:
-        raise SystemExit("OPENAI_API_KEY not set")
+        raise SystemExit("OPENAI_API_KEY or OPENROUTER_API_KEY not set")
     return AsyncOpenAI(base_url=os.environ.get("OPENAI_BASE_URL") or DEFAULT_BASE, api_key=api_key)
 
 
@@ -90,7 +90,7 @@ def main() -> None:
     ap.add_argument("--data-dir", required=True, type=Path)
     ap.add_argument("--emotion", default="all", help="one ISEAR emotion or 'all'")
     ap.add_argument("--model", default="meta-llama/llama-3.3-70b-instruct")
-    ap.add_argument("--limit", type=int, default=None, help="cap pairs per emotion (quick runs)")
+    ap.add_argument("--limit", type=int, default=100, help="max CSV rows per side (default 100)")
     ap.add_argument("--threshold", type=float, default=60.0, help="keep pairs with score >= this")
     ap.add_argument("--concurrency", type=int, default=5)
     ap.add_argument("--out", type=Path, default=None, help="write per-pair scores to this CSV")

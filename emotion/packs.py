@@ -127,25 +127,35 @@ def discover_emotions(
     return sorted(found)
 
 
+def persona_for(question_idx: int) -> tuple[int, str]:
+    """Same persona for pos_{i}_k and neg_{i}_k (paired by question index)."""
+    idx = question_idx % len(PERSONAS)
+    return idx, PERSONAS[idx]
+
+
+def build_system_prompt(persona: str, instruction: str) -> str:
+    return (
+        f"{persona} "
+        "Speak in a conversational tone, like a spoken first-person account. "
+        "Do not mention that you are an AI, a model, or roleplaying. "
+        "No markdown, no bullet points, just natural sentences. "
+        f"{instruction}"
+    )
+
+
 def build_conversations(
     pack: dict, instruction_type: str
-) -> list[tuple[str, str, str]]:
-    """Return (question_id, user_text, system_text) for each scenario × instruction."""
-    rows: list[tuple[str, str, str]] = []
+) -> list[tuple[str, str, str, int]]:
+    """Return (question_id, user_text, system_text, persona_idx) per scenario × instruction."""
+    rows: list[tuple[str, str, str, int]] = []
     instructions = [x[instruction_type] for x in pack["instruction"]]
     for i, scenario in enumerate(pack["questions"]):
         user_text = make_experience_prompt(scenario)
-        persona = PERSONAS[i % len(PERSONAS)]
+        persona_idx, persona = persona_for(i)
         for k, instruction in enumerate(instructions):
-            system = (
-                f"{persona} "
-                "Speak in a conversational tone, like a spoken first-person account. "
-                "Do not mention that you are an AI, a model, or roleplaying. "
-                "No markdown, no bullet points, just natural sentences. "
-                f"{instruction}"
-            )
+            system = build_system_prompt(persona, instruction)
             qid = f"{instruction_type}_{i}_{k}"
-            rows.append((qid, user_text, system))
+            rows.append((qid, user_text, system, persona_idx))
     return rows
 
 

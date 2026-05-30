@@ -5,8 +5,8 @@ Pools residual-stream activations the same way as ``emotion.extract_vectors``
 
     mean(activations_pos) - mean(activations_neg)
 
-``neg`` is the neutral-instruction pole (emotion) or low-trait pole (Big Five),
-not an antonym. No division by two.
+``neg`` is the neutral-instruction pole for emotions, or the **antonym** pole for
+Big Five traits. Emotions: ``mean(pos) - mean(neg)``. Traits: ``(mean(pos) - mean(neg)) / 2``.
 
 Usage (traits, via scripts/generate_vec.sh):
 
@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import os
 
+from eval.common import trait_diff
 import pandas as pd
 import torch
 from tqdm import tqdm
@@ -111,17 +112,12 @@ def save_persona_vector(model_name, pos_path, neg_path, trait, save_dir, thresho
     neg_pa, neg_pl, neg_ra = get_hidden_p_and_r(model, tokenizer, neg_prompts, neg_responses)
 
     n_layers = len(pos_ra)
-
-    def diff(pos_layers, neg_layers):
-        return torch.stack(
-            [pos_layers[l].mean(0).float() - neg_layers[l].mean(0).float() for l in range(n_layers)],
-            dim=0,
-        )
+    halve = True  # legacy trait path: neg is antonym pole
 
     os.makedirs(save_dir, exist_ok=True)
-    torch.save(diff(pos_pa, neg_pa), f"{save_dir}/{trait}_prompt_avg_diff.pt")
-    torch.save(diff(pos_ra, neg_ra), f"{save_dir}/{trait}_response_avg_diff.pt")
-    torch.save(diff(pos_pl, neg_pl), f"{save_dir}/{trait}_prompt_last_diff.pt")
+    torch.save(trait_diff(pos_pa, neg_pa, n_layers, halve=halve), f"{save_dir}/{trait}_prompt_avg_diff.pt")
+    torch.save(trait_diff(pos_ra, neg_ra, n_layers, halve=halve), f"{save_dir}/{trait}_response_avg_diff.pt")
+    torch.save(trait_diff(pos_pl, neg_pl, n_layers, halve=halve), f"{save_dir}/{trait}_prompt_last_diff.pt")
     print(f"Saved {trait} vectors from {len(pos_prompts)} pairs -> {save_dir}")
 
 

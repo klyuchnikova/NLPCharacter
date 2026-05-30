@@ -11,10 +11,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Optional project env (HF_TOKEN, MODEL, etc.)
 if [[ -f configs/.env ]]; then
   # shellcheck disable=SC1091
   source configs/.env
+fi
+
+export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
+
+if ! python -c "import torch; assert torch.cuda.is_available()" 2>/dev/null; then
+  echo "PyTorch cannot see a GPU. Run: conda activate spa-env"
+  exit 1
 fi
 
 VERSION="${VERSION:-extract}"
@@ -22,8 +28,6 @@ MODEL="${MODEL:-unsloth/Llama-3.2-1B-Instruct}"
 INFER_BACKEND="${INFER_BACKEND:-hf}"
 MODEL_TAG="${MODEL_TAG:-$(basename "$MODEL")}"
 OUT_DIR="${OUT_DIR:-eval_emotion/${MODEL_TAG}}"
-
-export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
 
 if [[ ! -f "data_generation/emotion_data_${VERSION}/anger.json" ]]; then
   if [[ -d datasets/emotion ]] && compgen -G "datasets/emotion/*.json" > /dev/null; then

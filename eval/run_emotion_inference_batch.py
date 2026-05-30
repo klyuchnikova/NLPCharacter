@@ -366,11 +366,6 @@ def main():
         out, emotions, args.version, resolve_emotion_json
     )
     print(f"\nPaired judge: {paired_path} ({len(records)} rows)")
-=======
-"""Backward-compatible entry point (was eval/run_emotion_inference_batch.py)."""
->>>>>>> 7e635d1 (partial inferent of llama-1b plus attempt of adding sae lens v0 plus small adjustments due to my version of inference)
-
-from emotion.run_inference import main
 
 if __name__ == "__main__":
     main()

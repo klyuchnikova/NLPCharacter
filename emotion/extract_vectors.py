@@ -7,6 +7,8 @@ their (question, instruction) key and filtered by the pairwise-judge scores
 (``results/judge_scores_*.csv``, score >= threshold), instead of the inline
 0-100 columns ``generate_vec`` expects.
 
+Emotions: ``mean(pos) - mean(neg)`` (neg = neutral instruction). No division by 2.
+
 Saves ``{emotion}_response_avg_diff.pt`` (+ prompt_avg / prompt_last) =
 mean(activations_pos) - mean(activations_neg) per layer.
 
