@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "model_tag": "qwen-3b-instruct",
+  "created_at": "2026-05-30T15:02:41.589710+00:00",
+  "batches": [
+    {
+      "file": "batch_emotion_pairwise_extraction.json",
+      "task": "emotion_pairwise_extraction",
+      "n_items": "700"
+    },
+    {
+      "file": "batch_trait_pairwise_extraction.json",
+      "task": "trait_pairwise_extraction",
+      "n_items": "500"
+    }
+  ],
+  "import_hint": "After running your LLM, save results as completed.json with [{\"id\": \"...\", \"score\": 72, \"raw_response\": \"72\"}, ...] or a JSON object {\"items\": [...]}. Then: python -m eval.import_judge_results --batch-dir <this dir> --results completed.json"
+}

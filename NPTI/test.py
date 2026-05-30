@@ -15,7 +15,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from activation_steer import ActivationSteerer
-from eval.model_utils import load_model
+from emotion.model_utils import load_model
 
 
 TEMPLATE = """

@@ -1,0 +1,29 @@
+{
+  "emotions": [
+    "anger",
+    "disgust",
+    "fear",
+    "guilt",
+    "joy",
+    "sadness",
+    "shame"
+  ],
+  "layers": [
+    8,
+    12,
+    16,
+    20
+  ],
+  "coefficients": [
+    -2.0,
+    -1.0,
+    0.0,
+    1.0,
+    2.0,
+    4.0
+  ],
+  "max_prompts_per_emotion": 10,
+  "max_neutral_prompts": null,
+  "seed": 42,
+  "classifier_labels": "both"
+}

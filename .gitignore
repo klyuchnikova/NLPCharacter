@@ -8,11 +8,13 @@ dist/
 build/
 *.egg
 
-# Environment
+# Environment & secrets
 .env
 .venv/
 venv/
 env/
+configs/.env
+*.tex
 
 # IDE
 .vscode/
@@ -28,39 +30,17 @@ Thumbs.db
 # Claude Code
 .claude/
 
-# Generated outputs
-eval_bfi_output/
-eval_fusion_bfi_output/
-eval_fusion_bfi_output_average/
-eval_persona_extract/
-eval_persona_eval/
-eval_persona_eval_assit/
-eval_persona_extract_assit/
-dialog_eval_results/
-orthogonality_analysis/
-output/
-eval_output/
-*_ranking_results.json
-
-# Large artifacts (download separately)
+# Large vector artifacts (regenerate via scripts/run_qwen_vectors_pipeline.sh)
+emotion_vectors/
 persona_vectors/
-dataset/
 
-# Training checkpoints
-ckpt/
-wandb/
-
-# Analysis outputs
-analyze/*.csv
-analyze/bfi_correlation_analysis/
-analyze/fusion_analysis/
-
-# NPTI outputs
-NPTI/gpt4_score_*/
-NPTI/NPTI_test_results/
-
-# judge checkpoint caches (transient, resumable)
+# Transient judge caches
 *.cache.jsonl
 
-# local-only worklog between syncs (not for git)
+# Local worklogs
 worklog_local.md
+HANDOFF.md
+
+# Optional: keep figures/ and results/qwen-* tracked; ignore bulky steering checkpoints
+results/*/emotion_steering_classifier/checkpoints/
+results/*/emotion_steering_classifier/generations.csv
